@@ -1,0 +1,13 @@
+# 編譯產物
+build/
+*.o
+*.exe
+putoutthefire
+
+# 個人存檔
+data/save.txt
+
+# 系統與編輯器
+.DS_Store
+.vscode/
+.idea/
