@@ -226,10 +226,6 @@ bool DataLoader::saveGame(const std::string& path, int day,
     if (!fout) {
         return false;
     }
-    // TODO（莉莉）：確認格式。目前：
-    // 第 1 行：天數
-    // 第 2 行：形象 粉絲 士氣
-    // 第 3 行：錯題數 n，接著 n 個題目 id
     fout << day << '\n';
     fout << company.getReputation() << ' ' << company.getFollowers() << ' '
          << company.getMorale() << '\n';
