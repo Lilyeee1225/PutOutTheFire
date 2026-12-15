@@ -262,7 +262,12 @@ StatDelta Game::replyQuestion(const Question& q) {
         printExchange(q.getCorrectReply(), q.getCorrectReplyZh(),
                       q.getCorrectNetizen(), q.getCorrectNetizenZh());
         d = makeDelta(Question::CORRECT);
-        player.changeHealth(CORRECT_HEAL);   // 答對比較有成就感，回一點精神力
+        // 答對比較有成就感，回一點精神力，但不超過開局的 START_HEALTH（和 GUI 版一樣）
+        int heal = CORRECT_HEAL;
+        if (player.getHealth() + heal > START_HEALTH) {
+            heal = START_HEALTH - player.getHealth();
+        }
+        player.changeHealth(heal);
     } else {
         std::cout << "答錯了，正確答案是 " << q.getAnswer() << ". " << q.getOption(q.getAnswer()) << '\n';
         printExchange(q.getWrongReply(), q.getWrongReplyZh(),
