@@ -9,9 +9,9 @@
 // 網友類型造成的分數差異寫在 Commenter 子類別的 evaluate()。
 class Question {
 public:
-    // 「回覆」答題的分數，四類網友都一樣，所以設成 static 共用
+    // 「回覆」答題的基本分數，四類網友共用，所以設成 static
     static const int CORRECT = 2;   // 答對加的形象分
-    static const int WRONG = -1;    // 答錯扣的形象分
+    static const int WRONG = -1;    // 答錯的基本形象分，再依炎上值加重，見 Commenter::getWrongScore()
 
     Question();   // 數字設 0、字串設空字串
 

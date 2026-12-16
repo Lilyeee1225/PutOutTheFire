@@ -196,7 +196,7 @@ void GuiGame::answer(int choice) {
         if (player.getHealth() + heal > START_HEALTH) heal = START_HEALTH - player.getHealth();
         player.changeHealth(heal);
     } else {
-        d = makeDelta(Question::WRONG);
+        d = makeDelta(getCommenter()->getWrongScore());
         player.getNotebook().add(q->getId());
     }
     finishComment(d);

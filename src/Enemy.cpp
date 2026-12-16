@@ -33,14 +33,18 @@ int Commenter::getStress() const {
     return getHealth() / FLAME_PER_STRESS + question.getDifficulty();
 }
 
+int Commenter::getWrongScore() const {
+    return Question::WRONG - getHealth() / FLAME_PER_PENALTY;
+}
+
 // ---------- 四種網友 ----------
 // 分數表（莉莉，架構文件）：
 // | 網友   | 按讚 | 道歉 | 忽略 | 答題正確 | 答題錯誤 |
 // | Fan    |  +1  |  -1  |   0  |    +2    |    -1    |
-// | Troll  |  -2  |   0  |  +1  |    +2    |    -1    |
+// | Troll  |  -2  |   0  |  +1  |    +2    |    -2    |
 // | Memer  |  +2  |  -2  |   0  |    +2    |    -1    |
-// | Flamer |  -1  |  +2  |  -1  |    +2    |    -1    |
-// 答題的分數在 Question::CORRECT / WRONG，evaluate() 只處理按讚／道歉／忽略。
+// | Flamer |  -1  |  +2  |  -1  |    +2    |    -3    |
+// 答題的分數在 Question::CORRECT 和 getWrongScore()，evaluate() 只處理按讚／道歉／忽略。
 // 表上的數字是形象分；粉絲、士氣要不要跟著變，由朵拉決定。
 
 Fan::Fan(const Question& q) : Commenter(q, 20) {}

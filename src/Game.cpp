@@ -219,7 +219,7 @@ StatDelta Game::handleComment(Commenter& c) {
 
     StatDelta d;
     if (action == ACTION_REPLY) {
-        d = replyQuestion(q);
+        d = replyQuestion(c);
     } else {
         d = c.evaluate(action);   // 多型：不用判斷是哪種網友
         std::cout << "留言翻譯：" << q.getCommentZh() << '\n';
@@ -243,7 +243,8 @@ StatDelta Game::handleComment(Commenter& c) {
     return d;
 }
 
-StatDelta Game::replyQuestion(const Question& q) {
+StatDelta Game::replyQuestion(const Commenter& c) {
+    const Question& q = c.getQuestion();
     std::cout << "\n❓ " << q.getQuestion() << '\n';
     for (int i = 1; i <= 4; i++) {
         std::cout << i << ". " << q.getOption(i) << '\n';
@@ -265,7 +266,7 @@ StatDelta Game::replyQuestion(const Question& q) {
         std::cout << "答錯了，正確答案是 " << q.getAnswer() << ". " << q.getOption(q.getAnswer()) << '\n';
         printExchange(q.getWrongReply(), q.getWrongReplyZh(),
                       q.getWrongNetizen(), q.getWrongNetizenZh());
-        d = makeDelta(Question::WRONG);
+        d = makeDelta(c.getWrongScore());
         player.getNotebook().add(q.getId());
     }
     std::cout << "📖 " << q.getExplain() << '\n';
