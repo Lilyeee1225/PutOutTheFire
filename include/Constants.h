@@ -29,7 +29,6 @@ const int MAX_DIFFICULTY = 3;          // 題目難度最高是 3
 const int MAX_DAYS = 5;                // 最長的模式有幾天（陣列大小用）
 const int DAY_MODE_COUNT = 3;
 const int DEFAULT_DAY_MODE = 3;        // 舊存檔沒有記模式，當作 5 天
-const std::string MODE_NAMES[DAY_MODE_COUNT] = { "試用期", "一般", "挑戰" };
 const int MODE_DAYS[DAY_MODE_COUNT] = { 1, 3, 5 };
 const int MODE_EASY_DAYS[DAY_MODE_COUNT] = { 1, 1, 2 };   // 前幾天只出簡單題
 

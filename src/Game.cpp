@@ -123,7 +123,7 @@ void Game::toggleCheatMode() {
 void Game::startNewGame() {
     std::cout << "\n選擇遊戲天數：\n";
     for (int i = 0; i < DAY_MODE_COUNT; i++) {
-        std::cout << (i + 1) << ". " << MODE_NAMES[i] << "：" << MODE_DAYS[i]
+        std::cout << (i + 1) << ". " << MODE_DAYS[i]
                   << " 天（開局精神力 " << startHealthOf(MODE_DAYS[i]) << "）\n";
     }
     setDayMode(askNumber(1, DAY_MODE_COUNT));

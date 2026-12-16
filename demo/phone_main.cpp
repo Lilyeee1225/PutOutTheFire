@@ -667,10 +667,10 @@ static void drawTitle(GuiGame& g, float t) {
     }
     if (IsKeyPressed(KEY_L)) switchLanguage(g);
 
-    // 遊戲天數：三格分段切換，上行模式名稱、下行天數
-    float dy = SCREEN.y + 440;
-    DrawBold("遊戲天數", SCREEN.x + PAD + 6, dy + 18, 21, INK);
-    Rectangle dseg = { seg.x, dy, seg.width, 62 };
+    // 遊戲天數：三格分段切換
+    float dy = SCREEN.y + 446;
+    DrawBold("遊戲天數", SCREEN.x + PAD + 6, dy + 12, 21, INK);
+    Rectangle dseg = { seg.x, dy, seg.width, 48 };
     DrawRectangleRounded(dseg, rnd(dseg, 25), 16, Fade(WHITE, 0.85f));
     float cell = dseg.width / DAY_MODE_COUNT;
     for (int i = 0; i < DAY_MODE_COUNT; i++) {
@@ -680,15 +680,13 @@ static void drawTitle(GuiGame& g, float t) {
         if (hover) wantHand = true;
         if (active) DrawRectangleRounded(r, rnd(r, 21), 16, PRIMARY);
         else if (hover) DrawRectangleRounded(r, rnd(r, 21), 16, Fade(PRIMARY, 0.08f));
-        DrawTCenter(MODE_NAMES[i], r.x + r.width / 2, r.y + 4, 21, active ? WHITE : INK);
-        DrawTCenter(std::to_string(MODE_DAYS[i]) + " 天", r.x + r.width / 2, r.y + 29, 18,
-                    active ? Fade(WHITE, 0.85f) : MUTED);
+        DrawTCenter(std::to_string(MODE_DAYS[i]) + " 天", r.x + r.width / 2, r.y + 8, 22, active ? WHITE : INK);
         if (!active && released(r)) g.setDayMode(i + 1);
     }
 
     // 作弊模式：整排都可以點
     bool on = g.isCheatMode();
-    float cy = SCREEN.y + 510;
+    float cy = SCREEN.y + 508;
     DrawBold("作弊模式", SCREEN.x + PAD + 6, cy + 11, 21, INK);
     Rectangle row = { seg.x, cy, seg.width, 46 };
     if (IsHover(row)) wantHand = true;
@@ -1106,7 +1104,7 @@ int main(int argc, char** argv) {
         "讚回略歉按讚回覆答題忽略道歉前先確認正解回應得當！延燒中…留言串沒什麼影響你選了這位是翻譯你的網友反應下一則看今日洞察"
         "已查過已提示張這則已經用過結束目前看結局開始炎上倒閉小編崩潰神小編誕生撐過來了形象歸零，帳號被迫關閉……精神力耗盡，遞出辭呈"
         "都說這個太有能雖然驚險公司還在。複習沒有太強回到主畫面用完了沒有提示卡網友_@official·變化"
-        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰作弊模式中譯開關顯示中文翻譯已關閉只顯示外語原文下方主選單回到"
+        "關鍵字留言原文翻譯說明遊戲天數作弊模式中譯開關顯示中文翻譯已關閉只顯示外語原文下方主選單回到"
         + game.getLoadError();
     LoadGameFont(ui + allText + "留言語言日本語Deutsch", 48);
     if (shot.on) DriveToScene(game, shot.scene);
