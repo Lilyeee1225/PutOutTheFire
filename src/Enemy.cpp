@@ -19,13 +19,19 @@ void Enemy::attack(Character& target) {
 // ---------- Commenter ----------
 
 Commenter::Commenter(const Question& q, int flame)
-  : Enemy(q.getType(), flame), question(q) {}
+  : Enemy(q.getType(), flame), question(q), showZh(false) {}
 
 void Commenter::attack(Character& target) {
     std::cout << "\n📢 " << question.getAccountName()
               << "（@" << question.getAccountHandle() << "）的貼文：\n"
               << question.getPostText() << '\n';
+    if (showZh) {
+        std::cout << "      （" << question.getPostZh() << "）\n";
+    }
     std::cout << "💬 網友留言：" << question.getCommentText() << '\n';
+    if (showZh) {
+        std::cout << "      （" << question.getCommentZh() << "）\n";
+    }
     target.changeHealth(-getStress());   // 留言讓小編壓力變大
 }
 

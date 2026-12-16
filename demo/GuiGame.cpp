@@ -9,7 +9,7 @@ GuiGame::GuiGame()
   : player("小編"), company(START_REPUTATION, START_FOLLOWERS, START_MORALE),
     commenterCount(0), questionCount(0), vocabCount(0), saveName("save.txt"),
     screen(SCREEN_TITLE), day(1), dayMode(DEFAULT_DAY_MODE), totalDays(MAX_DAYS),
-    startHealth(startHealthOf(MAX_DAYS)), current(0), hintCards(0),
+    startHealth(startHealthOf(MAX_DAYS)), cheatMode(false), current(0), hintCards(0),
     lastAction(0), lastChoice(0), lastCorrect(false), lastStress(0), historyCount(0) {
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) commenters[i] = nullptr;
     for (int i = 0; i < MAX_QUESTIONS; i++) asked[i] = false;

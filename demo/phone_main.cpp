@@ -397,7 +397,8 @@ static void drawLeftPanel(const GuiGame& g) {
     keyPill(x, 662, "6", "提示");
     x = 40;
     x += keyPill(x, 712, "Enter", "下一步") + 8;
-    keyPill(x, 712, "L", "語言");
+    x += keyPill(x, 712, "L", "語言") + 8;
+    keyPill(x, 712, "T", "作弊模式");
 }
 
 // ---------- 右邊：便利貼 ----------
@@ -508,10 +509,22 @@ static void drawAvatar(float x, float y, float r, Color c, const std::string& le
     DrawTCenter(letter, x, y - r * 0.58f, r * 1.1f, WHITE);
 }
 
-// 官方貼文卡片，回傳高度（draw=false 只量高度）
-static float postCard(const Question& q, float x, float y, float w, bool draw) {
+// 作弊模式的中文翻譯框（淡紫底、小一點的字），回傳高度（draw=false 只量高度）
+static float zhBox(const std::string& zh, float x, float y, float w, float alpha, bool draw) {
+    float th = DrawWrapped(zh, Rectangle{ 0, 0, w - 24, 400 }, 20, 7, MUTED, false);
+    Rectangle r = { x, y, w, th + 20 };
+    if (!draw) return r.height;
+    DrawRectangleRounded(r, rnd(r, 12), 12, Fade(SOFT, alpha));
+    DrawRectangleRoundedLinesEx(r, rnd(r, 12), 12, 1, Fade(LINE, alpha));
+    DrawWrapped(zh, Rectangle{ r.x + 12, r.y + 10, w - 24, 400 }, 20, 7, Fade(MUTED, alpha));
+    return r.height;
+}
+
+// 官方貼文卡片，回傳高度（draw=false 只量高度）；showZh 為 true 時原文下面加中文翻譯
+static float postCard(const Question& q, float x, float y, float w, bool showZh, bool draw) {
     float th = DrawWrapped(q.getPostText(), Rectangle{ 0, 0, w - 32, 400 }, 25, 10, INK, false);
-    float h = 84 + th + 56;
+    float zh = showZh ? zhBox(q.getPostZh(), 0, 0, w - 32, 1, false) + 12 : 0;
+    float h = 84 + th + zh + 56;
     if (!draw) return h;
     whiteCard(Rectangle{ x, y, w, h }, 18);
     drawAvatar(x + 38, y + 40, 22, Color{ 232, 132, 92, 255 }, "P");
@@ -521,26 +534,29 @@ static float postCard(const Question& q, float x, float y, float w, bool draw) {
     DrawBold(account, x + 70, y + 14, 21, INK);
     DrawT("@" + handle + " · 2 小時", x + 70, y + 44, 18, MUTED);
     DrawWrapped(q.getPostText(), Rectangle{ x + 16, y + 84, w - 32, 400 }, 25, 10, INK);
-    float by = y + 84 + th + 20;
+    if (showZh) zhBox(q.getPostZh(), x + 16, y + 84 + th + 12, w - 32, 1, true);
+    float by = y + 84 + th + zh + 20;
     drawHeart(x + 26, by + 8, 7, C_REP);
     DrawT("1,204", x + 42, by - 2, 19, MUTED);
     DrawT("留言 " + std::to_string(COMMENTS_PER_DAY), x + 120, by - 2, 19, MUTED);
     return h;
 }
 
-// 網友留言泡泡，回傳高度
-static float commentBubble(const Question& q, float x, float y, float w, float alpha, bool draw) {
+// 網友留言泡泡，回傳高度；showZh 為 true 時原文下面加中文翻譯
+static float commentBubble(const Question& q, float x, float y, float w, float alpha, bool showZh, bool draw) {
     float bw = w - 44;
     float th = DrawWrapped(q.getCommentText(), Rectangle{ 0, 0, bw - 32, 400 }, 25, 10, INK, false);
-    float h = 30 + th + 34;
+    float zh = showZh ? zhBox(q.getCommentZh(), 0, 0, bw - 32, alpha, false) + 12 : 0;
+    float h = 30 + th + zh + 34;
     if (!draw) return h;
     drawAvatar(x + 18, y + 22, 18, Fade(Color{ 168, 160, 196, 255 }, alpha), "?");
     std::string name = "網友_" + std::to_string(1000 + q.getId() * 37);
     DrawT(name, x + 46, y, 19, Fade(MUTED, alpha));
-    Rectangle bub = { x + 44, y + 30, bw, th + 34 };
+    Rectangle bub = { x + 44, y + 30, bw, th + zh + 34 };
     cardShadow(bub, 18);
     DrawRectangleRounded(bub, rnd(bub, 18), 16, Fade(WHITE, alpha));
     DrawWrapped(q.getCommentText(), Rectangle{ bub.x + 16, bub.y + 17, bub.width - 32, 400 }, 25, 10, Fade(INK, alpha));
+    if (showZh) zhBox(q.getCommentZh(), bub.x + 16, bub.y + 17 + th + 12, bub.width - 32, alpha, true);
     return h;
 }
 
@@ -560,6 +576,11 @@ static float textCard(float x, float y, float w, const std::string& label, Color
 static void switchLanguage(GuiGame& g) {
     g.switchLanguage();
     showToast(g.isGerman() ? "留言語言：Deutsch" : "留言語言：日本語");
+}
+
+static void toggleCheat(GuiGame& g) {
+    g.toggleCheatMode();
+    showToast(g.isCheatMode() ? "作弊模式：顯示中文翻譯" : "作弊模式已關閉");
 }
 
 // 鎖定畫面通知卡；訊息太長會換行（不縮小字），回傳卡片高度
@@ -697,9 +718,9 @@ static void drawFeed(GuiGame& g, Rectangle area, float t, bool interactive) {
     float y0 = interactive ? beginScroll(area) : area.y;
     if (!interactive) BeginScissorMode((int)area.x, (int)area.y, (int)area.width, (int)area.height);
     float y = y0 + 4;
-    y += postCard(q, x, y, w, true) + 16;
+    y += postCard(q, x, y, w, g.isCheatMode(), true) + 16;
     float k = interactive ? EaseOut(t * 2.5f) : 1;
-    y += commentBubble(q, x, y + (1 - k) * 50, w, k, true) + 14;
+    y += commentBubble(q, x, y + (1 - k) * 50, w, k, g.isCheatMode(), true) + 14;
     if (g.getLookupText() != "") {
         y += textCard(x + 46, y, w - 46, "字典", B_YELLOW, g.getLookupText()) + 10;
     }
@@ -721,6 +742,18 @@ static void drawComment(GuiGame& g, float t) {
         Color c = i < g.getCommentIndex() ? C_REP : (i == g.getCommentIndex() ? PRIMARY : Fade(MUTED, 0.3f));
         DrawCircle((int)(px - 20 - (total - 1 - i) * 20), (int)(top + 17), 6, c);
     }
+
+    // 「中譯」開關：放在進度圓點左邊，開啟時深紫底白字
+    bool zhOn = g.isCheatMode();
+    std::string zhLabel = zhOn ? "中譯 開" : "中譯 關";
+    float zw = MeasureT(zhLabel, 18) + 28;
+    Rectangle zr = { px - 20 - total * 20 - zw, top, zw, 34 };
+    bool zhHover = IsHover(zr);
+    if (zhHover) wantHand = true;
+    DrawRectangleRounded(zr, 1, 16, zhOn ? PRIMARY : (zhHover ? Mix(WHITE, PRIMARY, 0.1f) : WHITE));
+    if (!zhOn) DrawRectangleRoundedLinesEx(zr, 1, 16, 1, Fade(PRIMARY, 0.25f));
+    DrawTCenter(zhLabel, zr.x + zr.width / 2, zr.y + 7, 18, zhOn ? WHITE : INK);
+    if (released(zr)) toggleCheat(g);
 
     float toolsY = SCREEN.y + SCREEN.height - 208;
     drawFeed(g, Rectangle{ SCREEN.x, top + 44, SCREEN.width, toolsY - (top + 44) - 10 }, t, true);
@@ -1013,7 +1046,7 @@ int main(int argc, char** argv) {
         "讚回略歉按讚回覆答題忽略道歉前先確認正解回應得當！延燒中…留言串沒什麼影響你選了這位是翻譯你的網友反應下一則看今日洞察"
         "已查過已提示張這則已經用過結束目前看結局開始炎上倒閉小編崩潰神小編誕生撐過來了形象歸零，帳號被迫關閉……精神力耗盡，遞出辭呈"
         "都說這個太有能雖然驚險公司還在。複習沒有太強回到主畫面用完了沒有提示卡網友_@official·變化"
-        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰"
+        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰作弊模式中譯開關顯示中文翻譯已關閉"
         + game.getLoadError();
     LoadGameFont(ui + allText + "留言語言日本語Deutsch", 48);
     if (shot.on) DriveToScene(game, shot.scene);
@@ -1037,6 +1070,7 @@ int main(int argc, char** argv) {
         t += dt;
         if (shot.on) t = 5;   // 截圖時跳過動畫
         wantHand = false;
+        if (IsKeyPressed(KEY_T)) toggleCheat(game);   // 每個畫面都能切換
 
         BeginDrawing();
         ClearBackground(BG);

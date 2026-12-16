@@ -61,6 +61,8 @@ public:
     int getDayMode() const { return dayMode; }
     int getTotalDays() const { return totalDays; }
     int getStartHealth() const { return startHealth; }   // 開局精神力，也是回復上限
+    bool isCheatMode() const { return cheatMode; }       // 作弊模式：外語下方顯示中文
+    void toggleCheatMode() { cheatMode = !cheatMode; }
     int getCommentIndex() const { return current; }      // 0 起算
     int getCommentTotal() const { return commenterCount; }
     const Commenter* getCommenter() const;
@@ -118,6 +120,7 @@ private:
     int dayMode;
     int totalDays;
     int startHealth;
+    bool cheatMode;
     int current;
     int hintCards;
     std::string lookupText;

@@ -37,7 +37,7 @@ Color Mix(Color a, Color b, float t);
 std::string Signed(int v);   // 正數加 +
 
 // 截圖模式：./ui_xxx --shot 畫面名稱 檔名.png
-// 畫面名稱：title / comment / lookup / question / result / report / ending
+// 畫面名稱：title / comment / cheat / lookup / question / result / report / ending
 struct ShotMode {
     bool on;
     std::string scene;

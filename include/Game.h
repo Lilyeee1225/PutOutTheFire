@@ -41,6 +41,8 @@ private:
     int startHealth;            // 這場的開局精神力，也是答對回復的上限
     std::string country;        // 公司在哪個國家，依題庫語言決定（"日本" / "德國"）
     std::string praise;         // 神小編結局時網友的稱讚，用題庫的語言
+    std::string praiseZh;       // 稱讚的中文翻譯
+    bool cheatMode;             // 作弊模式：貼文和留言下方顯示中文翻譯
     std::string savePath;       // 存檔位置，跟題庫放同一個資料夾
     const Question* currentQuestion;                 // 正在處理的題目，給道具使用
 
@@ -69,6 +71,7 @@ public:
 
 private:
     void setDayMode(int mode);              // 設定天數，並把精神力調整成這個模式的開局值
+    void toggleCheatMode();                 // 開／關作弊模式並印出結果
     void startNewGame();                    // 問天數、公司數值回到開局
     void playDay();
     void spawnCommenters();                 // 從題庫隨機抽 COMMENTS_PER_DAY 題（盡量不重複、前幾天較簡單），呼叫 createCommenter()

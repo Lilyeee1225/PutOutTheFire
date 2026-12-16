@@ -9,7 +9,8 @@ Game::Game(const std::string& playerName)
   : player(playerName), commenterCount(0), company(), questionCount(0),
     vocabCount(0), day(1), dayMode(DEFAULT_DAY_MODE), totalDays(MAX_DAYS),
     startHealth(startHealthOf(MAX_DAYS)), country("日本"),
-    praise("この中の人、有能すぎる"), savePath("data/jp/save.txt"), currentQuestion(nullptr) {
+    praise("この中の人、有能すぎる"), praiseZh("這個小編也太能幹了吧"), cheatMode(false),
+    savePath("data/jp/save.txt"), currentQuestion(nullptr) {
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) {
         commenters[i] = nullptr;
     }
@@ -28,9 +29,11 @@ bool Game::loadData(const std::string& dataDir) {
     if (dataDir.size() >= 2 && dataDir.substr(dataDir.size() - 2) == "de") {
         country = "德國";
         praise = "Der Admin ist ein Ehrenmann!";
+        praiseZh = "這個小編真是個好人！";
     } else {
         country = "日本";
         praise = "この中の人、有能すぎる";
+        praiseZh = "這個小編也太能幹了吧";
     }
     // 每種語言的題庫、字典、存檔都放在自己的資料夾（data/jp、data/de）
     std::string questionPath = dataDir + "/comments.json";
@@ -57,8 +60,15 @@ void Game::run() {
     std::cout << "\n🔥 社群小編炎上危機 🔥\n";
     std::cout << "你是" << country << "公司的社群小編，每天都要處理網友的留言。\n";
     std::cout << "形象歸零公司就倒閉，精神力歸零你就會崩潰離職。\n\n";
-    std::cout << "1. 新遊戲\n2. 讀取存檔\n";
-    int choice = askNumber(1, 2);
+    int choice = 3;
+    while (choice == 3) {   // 切換作弊模式後，再顯示一次主選單
+        std::cout << "1. 新遊戲\n2. 讀取存檔\n3. 作弊模式（外語下方顯示中文）："
+                  << (cheatMode ? "開" : "關") << '\n';
+        choice = askNumber(1, 3);
+        if (choice == 3) {
+            toggleCheatMode();
+        }
+    }
     if (choice == 2) {
         if (loadGame(savePath)) {
             std::cout << "讀檔成功，從第 " << day << " / " << totalDays << " 天繼續。\n";
@@ -91,6 +101,11 @@ void Game::setDayMode(int mode) {
     totalDays = MODE_DAYS[mode - 1];
     startHealth = startHealthOf(totalDays);
     player.changeHealth(startHealth - player.getHealth());
+}
+
+void Game::toggleCheatMode() {
+    cheatMode = !cheatMode;
+    std::cout << (cheatMode ? "作弊模式已開啟。\n" : "作弊模式已關閉。\n");
 }
 
 void Game::startNewGame() {
@@ -223,6 +238,7 @@ void Game::clearCommenters() {
 StatDelta Game::handleComment(Commenter& c) {
     const Question& q = c.getQuestion();
     currentQuestion = &q;
+    c.setShowZh(cheatMode);
     c.attack(player);   // 多型：呼叫 Commenter::attack，顯示留言、降低精神力
 
     int action = 0;
@@ -230,12 +246,19 @@ StatDelta Game::handleComment(Commenter& c) {
         std::cout << "\n精神力 " << player.getHealth()
                   << "｜時間點數 " << player.getActionPoints()
                   << "｜道具 " << player.getItemCount() << " 個\n";
-        std::cout << "1. 按讚  2. 回覆（答題）  3. 忽略  4. 道歉  5. 查字典（1 點）  6. 用道具\n";
-        int choice = askNumber(1, 6);
+        std::cout << "1. 按讚  2. 回覆（答題）  3. 忽略  4. 道歉  5. 查字典（1 點）  6. 用道具  7. 作弊模式："
+                  << (cheatMode ? "開" : "關") << '\n';
+        int choice = askNumber(1, 7);
         if (choice == 5) {
             lookUpVocab(q);
         } else if (choice == 6) {
             chooseItem();
+        } else if (choice == 7) {
+            toggleCheatMode();
+            if (cheatMode) {   // 這則的原文已經印過了，補印翻譯
+                std::cout << "貼文翻譯：" << q.getPostZh() << '\n'
+                          << "留言翻譯：" << q.getCommentZh() << '\n';
+            }
         } else {
             action = choice;
         }
@@ -388,7 +411,7 @@ void Game::showEnding() const {
     } else if (!player.isAlive()) {
         std::cout << "😵 小編崩潰。你的精神力耗盡，遞出了辭呈……\n";
     } else if (company.getReputation() >= goodEndingOf(totalDays)) {
-        std::cout << "🌟 神小編！網友都說「" << praise << "」。\n";
+        std::cout << "🌟 神小編！網友都說「" << praise << "」（" << praiseZh << "）。\n";
     } else {
         std::cout << "😮‍💨 撐過來了。雖然有點驚險，公司還在。\n";
     }

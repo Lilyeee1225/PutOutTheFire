@@ -12,6 +12,7 @@ inline void DriveToScene(GuiGame& g, const std::string& scene) {
     g.setSaveName("save_shot.txt");
     if (scene == "title") return;
     g.newGame();
+    if (scene == "cheat") { g.toggleCheatMode(); return; }
     if (scene == "comment") return;
     if (scene == "lookup") { g.lookUp(); g.useHint(); return; }
     g.chooseAction(ACTION_REPLY);

@@ -21,11 +21,13 @@ public:
 class Commenter : public Enemy {
 protected:
     Question question;
+    bool showZh;   // 作弊模式：attack() 印原文時，下一行多印中文翻譯
 
 public:
     Commenter(const Question& q, int flame);
 
     const Question& getQuestion() const { return question; }
+    void setShowZh(bool show) { showZh = show; }
 
     // 這則留言會扣多少精神力：炎上值越高、題目越難，扣越多（終端機版和 GUI 版共用）
     int getStress() const;
