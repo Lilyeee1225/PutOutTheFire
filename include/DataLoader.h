@@ -24,13 +24,14 @@ public:
     // 會丟出 DataError：開不了檔、用語超過 maxCount 筆。
     int loadVocab(const std::string& path, VocabCard cards[], int maxCount);
 
-    // 存檔：天數、公司三個數值、錯題本。開檔失敗回傳 false。
-    bool saveGame(const std::string& path, int day,
-                  const Company& company, const Notebook& notebook) const;
+    // 存檔：天數、公司三個數值、錯題本、天數模式（1–DAY_MODE_COUNT）。開檔失敗回傳 false。
+    bool saveGame(const std::string& path, int day, const Company& company,
+                  const Notebook& notebook, int dayMode) const;
 
     // 讀回 saveGame() 寫的格式。開檔失敗或格式錯誤回傳 false。
-    bool loadGame(const std::string& path, int& day,
-                  Company& company, Notebook& notebook);
+    // 舊存檔沒有天數模式那一行，dayMode 就設成 DEFAULT_DAY_MODE。
+    bool loadGame(const std::string& path, int& day, Company& company,
+                  Notebook& notebook, int& dayMode);
 
 private:
     // 去掉字串前後的空白、tab、\r

@@ -215,8 +215,8 @@ int DataLoader::loadVocab(const std::string& path, VocabCard cards[], int maxCou
     return count;
 }
 
-bool DataLoader::saveGame(const std::string& path, int day,
-                          const Company& company, const Notebook& notebook) const {
+bool DataLoader::saveGame(const std::string& path, int day, const Company& company,
+                          const Notebook& notebook, int dayMode) const {
     std::ofstream fout(path);
     if (!fout) {
         return false;
@@ -229,11 +229,12 @@ bool DataLoader::saveGame(const std::string& path, int day,
         fout << ' ' << notebook.getId(i);
     }
     fout << '\n';
+    fout << dayMode << '\n';
     return true;
 }
 
-bool DataLoader::loadGame(const std::string& path, int& day,
-                          Company& company, Notebook& notebook) {
+bool DataLoader::loadGame(const std::string& path, int& day, Company& company,
+                          Notebook& notebook, int& dayMode) {
     std::ifstream fin(path);
     if (!fin) {
         return false;
@@ -250,6 +251,10 @@ bool DataLoader::loadGame(const std::string& path, int& day,
             return false;
         }
         notebook.add(id);
+    }
+    // 舊存檔沒有這一行，讀不到就當作預設的 5 天
+    if (!(fin >> dayMode) || dayMode < 1 || dayMode > DAY_MODE_COUNT) {
+        dayMode = DEFAULT_DAY_MODE;
     }
     return true;
 }

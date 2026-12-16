@@ -7,7 +7,8 @@
 
 Game::Game(const std::string& playerName)
   : player(playerName), commenterCount(0), company(), questionCount(0),
-    vocabCount(0), day(1), country("日本"),
+    vocabCount(0), day(1), dayMode(DEFAULT_DAY_MODE), totalDays(MAX_DAYS),
+    startHealth(startHealthOf(MAX_DAYS)), country("日本"),
     praise("この中の人、有能すぎる"), savePath("data/jp/save.txt"), currentQuestion(nullptr) {
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) {
         commenters[i] = nullptr;
@@ -54,20 +55,19 @@ bool Game::loadData(const std::string& dataDir) {
 
 void Game::run() {
     std::cout << "\n🔥 社群小編炎上危機 🔥\n";
-    std::cout << "你是" << country << "公司的社群小編，要撐過 " << TOTAL_DAYS << " 天的網友留言。\n";
+    std::cout << "你是" << country << "公司的社群小編，每天都要處理網友的留言。\n";
     std::cout << "形象歸零公司就倒閉，精神力歸零你就會崩潰離職。\n\n";
     std::cout << "1. 新遊戲\n2. 讀取存檔\n";
     int choice = askNumber(1, 2);
     if (choice == 2) {
         if (loadGame(savePath)) {
-            std::cout << "讀檔成功，從第 " << day << " 天繼續。\n";
+            std::cout << "讀檔成功，從第 " << day << " / " << totalDays << " 天繼續。\n";
         } else {
             std::cout << "找不到存檔，改開新遊戲。\n";
-            day = 1;
-            company = Company(START_REPUTATION, START_FOLLOWERS, START_MORALE);
+            startNewGame();
         }
     } else {
-        company = Company(START_REPUTATION, START_FOLLOWERS, START_MORALE);
+        startNewGame();
     }
 
     // 開局送提示卡
@@ -86,6 +86,27 @@ void Game::run() {
     reviewNotebook();
 }
 
+void Game::setDayMode(int mode) {
+    dayMode = mode;
+    totalDays = MODE_DAYS[mode - 1];
+    startHealth = startHealthOf(totalDays);
+    player.changeHealth(startHealth - player.getHealth());
+}
+
+void Game::startNewGame() {
+    std::cout << "\n選擇遊戲天數：\n";
+    for (int i = 0; i < DAY_MODE_COUNT; i++) {
+        std::cout << (i + 1) << ". " << MODE_NAMES[i] << "：" << MODE_DAYS[i]
+                  << " 天（開局精神力 " << startHealthOf(MODE_DAYS[i]) << "）\n";
+    }
+    setDayMode(askNumber(1, DAY_MODE_COUNT));
+    day = 1;
+    company = Company(START_REPUTATION, START_FOLLOWERS, START_MORALE);
+    player.getNotebook() = Notebook();
+    std::cout << "\n你要撐過 " << totalDays << " 天的網友留言，形象達到 "
+              << goodEndingOf(totalDays) << " 就是神小編！\n";
+}
+
 bool Game::addCommenter(Commenter* c) {
     if (c == nullptr || commenterCount >= MAX_COMMENTERS_PER_DAY) {
         return false;
@@ -96,11 +117,16 @@ bool Game::addCommenter(Commenter* c) {
 }
 
 bool Game::saveGame(const std::string& path) const {
-    return loader.saveGame(path, day, company, player.getNotebook());
+    return loader.saveGame(path, day, company, player.getNotebook(), dayMode);
 }
 
 bool Game::loadGame(const std::string& path) {
-    return loader.loadGame(path, day, company, player.getNotebook());
+    int mode = DEFAULT_DAY_MODE;
+    if (!loader.loadGame(path, day, company, player.getNotebook(), mode)) {
+        return false;
+    }
+    setDayMode(mode);   // 用存檔裡的天數模式
+    return true;
 }
 
 VocabCard* Game::findVocab(const std::string& term) {
@@ -130,9 +156,9 @@ void Game::spawnCommenters() {
     if (questionCount == 0) {
         return;
     }
-    // 前 EASY_DAYS 天只出難度 EASY_MAX_DIFFICULTY 以下的題目，之後全部都可以出
+    // 前幾天（MODE_EASY_DAYS）只出難度 EASY_MAX_DIFFICULTY 以下的題目，之後全部都可以出
     int maxDifficulty = MAX_DIFFICULTY;
-    if (day <= EASY_DAYS) {
+    if (day <= MODE_EASY_DAYS[dayMode - 1]) {
         maxDifficulty = EASY_MAX_DIFFICULTY;
     }
 
@@ -256,10 +282,10 @@ StatDelta Game::replyQuestion(const Commenter& c) {
         printExchange(q.getCorrectReply(), q.getCorrectReplyZh(),
                       q.getCorrectNetizen(), q.getCorrectNetizenZh());
         d = makeDelta(Question::CORRECT);
-        // 答對比較有成就感，回一點精神力，但不超過開局的 START_HEALTH（和 GUI 版一樣）
+        // 答對比較有成就感，回一點精神力，但不超過開局的 startHealth（和 GUI 版一樣）
         int heal = q.getHeal();
-        if (player.getHealth() + heal > START_HEALTH) {
-            heal = START_HEALTH - player.getHealth();
+        if (player.getHealth() + heal > startHealth) {
+            heal = startHealth - player.getHealth();
         }
         player.changeHealth(heal);
     } else {
@@ -352,7 +378,7 @@ void Game::printDailyReport(const StatDelta& total) const {
 }
 
 bool Game::isGameOver() const {
-    return company.isBankrupt() || !player.isAlive() || day > TOTAL_DAYS;
+    return company.isBankrupt() || !player.isAlive() || day > totalDays;
 }
 
 void Game::showEnding() const {
@@ -361,7 +387,7 @@ void Game::showEnding() const {
         std::cout << "💥 炎上倒閉。公司形象歸零，社群帳號被迫關閉……\n";
     } else if (!player.isAlive()) {
         std::cout << "😵 小編崩潰。你的精神力耗盡，遞出了辭呈……\n";
-    } else if (company.getReputation() >= GOOD_ENDING_REPUTATION) {
+    } else if (company.getReputation() >= goodEndingOf(totalDays)) {
         std::cout << "🌟 神小編！網友都說「" << praise << "」。\n";
     } else {
         std::cout << "😮‍💨 撐過來了。雖然有點驚險，公司還在。\n";

@@ -26,7 +26,7 @@ const int ENDING_BURNOUT = 1;    // 小編崩潰
 const int ENDING_GREAT = 2;      // 神小編
 const int ENDING_SURVIVED = 3;   // 撐過來了
 
-const int MAX_HISTORY = TOTAL_DAYS * COMMENTS_PER_DAY + 1;
+const int MAX_HISTORY = MAX_DAYS * COMMENTS_PER_DAY + 1;
 
 // 三款 UI 共用的遊戲邏輯，不含任何畫面程式碼，也不用 cin / cout。
 // 重用原本的類別：Question、Commenter（多型 evaluate）、Company（+=）、
@@ -41,6 +41,7 @@ public:
     std::string getLoadError() const { return loadError; }
     bool isGerman() const;            // 目前是不是德文題庫（data/de）
 
+    void setDayMode(int mode);        // 天數模式 1–DAY_MODE_COUNT；標題畫面選，讀檔時改用存檔的
     void newGame();
     bool continueGame();          // 讀存檔；沒有存檔回傳 false
     bool hasSave() const;
@@ -56,7 +57,10 @@ public:
 
     // ---------- 給 UI 讀的狀態 ----------
     int getScreen() const { return screen; }
-    int getDay() const { return day > TOTAL_DAYS ? TOTAL_DAYS : day; }
+    int getDay() const { return day > totalDays ? totalDays : day; }
+    int getDayMode() const { return dayMode; }
+    int getTotalDays() const { return totalDays; }
+    int getStartHealth() const { return startHealth; }   // 開局精神力，也是回復上限
     int getCommentIndex() const { return current; }      // 0 起算
     int getCommentTotal() const { return commenterCount; }
     const Commenter* getCommenter() const;
@@ -111,6 +115,9 @@ private:
 
     int screen;
     int day;
+    int dayMode;
+    int totalDays;
+    int startHealth;
     int current;
     int hintCards;
     std::string lookupText;

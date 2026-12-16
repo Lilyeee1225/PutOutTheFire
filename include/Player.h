@@ -21,8 +21,8 @@ protected:
     int experience;
 
 public:
-    Player(const std::string& n)
-      : Character(n, START_HEALTH), level(0), experience(0) {}
+    Player(const std::string& n, int hp)
+      : Character(n, hp), level(0), experience(0) {}
 
     int getLevel() const { return level; }
     int getExperience() const { return experience; }
@@ -45,7 +45,7 @@ private:
     int itemCount;
 
 public:
-    SocialEditor(const std::string& n);
+    SocialEditor(const std::string& n);   // 精神力先給最長模式的量，選好天數後再調整
     ~SocialEditor();         // delete 身上所有道具
 
     void setAction(int a) { action = a; }

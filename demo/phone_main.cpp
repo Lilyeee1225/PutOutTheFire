@@ -370,7 +370,7 @@ static void drawLeftPanel(const GuiGame& g) {
     iconBars(card.x + 24, card.y + 20, INK);
     DrawBold("數值狀態", card.x + 56, card.y + 16, 25, INK);
     if (g.getScreen() != SCREEN_TITLE) {
-        std::string day = "第 " + std::to_string(g.getDay()) + " / " + std::to_string(TOTAL_DAYS) + " 天";
+        std::string day = "第 " + std::to_string(g.getDay()) + " / " + std::to_string(g.getTotalDays()) + " 天";
         DrawBold(day, card.x + card.width - 24 - MeasureT(day, 21), card.y + 19, 21, PRIMARY);
     }
     const Company& c = g.getCompany();
@@ -384,8 +384,10 @@ static void drawLeftPanel(const GuiGame& g) {
     DrawLine((int)rx, (int)(y + 188), (int)(rx + rw), (int)(y + 188), LINE);
     statRow(rx, y + 188, rw, "士氣", std::to_string(c.getMorale()), c.getMorale() / (float)MAX_MORALE, C_MOR);
     DrawLine((int)rx, (int)(y + 282), (int)(rx + rw), (int)(y + 282), LINE);
-    statRow(rx, y + 282, rw, "小編精神力", std::to_string(g.getStamina()),
-            g.getStamina() / (float)START_HEALTH, C_STA);
+    // 標題畫面還沒開始玩，顯示目前選的模式會有多少精神力
+    int stamina = g.getScreen() == SCREEN_TITLE ? g.getStartHealth() : g.getStamina();
+    statRow(rx, y + 282, rw, "小編精神力", std::to_string(stamina),
+            stamina / (float)g.getStartHealth(), C_STA);
 
     iconBolt(42, 628, MUTED);
     DrawBold("快捷鍵", 66, 624, 23, INK);
@@ -587,16 +589,16 @@ static void drawTitle(GuiGame& g, float t) {
     DrawBoldCenter("9:41", cx, SCREEN.y + 52, 92, INK);
     DrawBoldCenter("12 月 9 日 星期三", cx, SCREEN.y + 156, 24, INK);
 
-    const char* apps[3] = { "PutOutTheFire", "通知", "通知" };
-    const char* msgs[3] = { "炎上警報：官方貼文下有 4 則新留言", "主管：今天也拜託你了", "社群數據：粉絲數有變化" };
+    const char* apps[2] = { "PutOutTheFire", "通知" };
+    const char* msgs[2] = { "炎上警報：官方貼文下有 4 則新留言", "主管：今天也拜託你了" };
     float ny = SCREEN.y + 196;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         float k = EaseOut(t * 2 - i * 0.25f);
         ny += notification(SCREEN.x + PAD, ny, SCREEN.width - PAD * 2, i, apps[i], msgs[i], k) + 10;
     }
 
     // 留言語言：分段切換
-    float sy = SCREEN.y + 484;
+    float sy = SCREEN.y + 396;
     DrawBold("留言語言", SCREEN.x + PAD + 6, sy + 12, 21, INK);
     Rectangle seg = { SCREEN.x + 116, sy, SCREEN.width - 116 - PAD, 50 };
     DrawRectangleRounded(seg, 1, 16, Fade(WHITE, 0.85f));
@@ -612,6 +614,25 @@ static void drawTitle(GuiGame& g, float t) {
         if (!active && released(half)) switchLanguage(g);
     }
     if (IsKeyPressed(KEY_L)) switchLanguage(g);
+
+    // 遊戲天數：三格分段切換，上行模式名稱、下行天數
+    float dy = SCREEN.y + 460;
+    DrawBold("遊戲天數", SCREEN.x + PAD + 6, dy + 23, 21, INK);
+    Rectangle dseg = { seg.x, dy, seg.width, 72 };
+    DrawRectangleRounded(dseg, rnd(dseg, 25), 16, Fade(WHITE, 0.85f));
+    float cell = dseg.width / DAY_MODE_COUNT;
+    for (int i = 0; i < DAY_MODE_COUNT; i++) {
+        Rectangle r = { dseg.x + 4 + i * cell, dseg.y + 4, cell - 8, dseg.height - 8 };
+        bool active = g.getDayMode() == i + 1;
+        bool hover = !active && IsHover(r);
+        if (hover) wantHand = true;
+        if (active) DrawRectangleRounded(r, rnd(r, 21), 16, PRIMARY);
+        else if (hover) DrawRectangleRounded(r, rnd(r, 21), 16, Fade(PRIMARY, 0.08f));
+        DrawTCenter(MODE_NAMES[i], r.x + r.width / 2, r.y + 9, 21, active ? WHITE : INK);
+        DrawTCenter(std::to_string(MODE_DAYS[i]) + " 天", r.x + r.width / 2, r.y + 36, 18,
+                    active ? Fade(WHITE, 0.85f) : MUTED);
+        if (!active && released(r)) g.setDayMode(i + 1);
+    }
 
     float bx = SCREEN.x + PAD + 6;
     float bw = SCREEN.width - (PAD + 6) * 2;
@@ -914,10 +935,10 @@ static void drawReport(GuiGame& g, float t) {
     y += 192;
     Rectangle st = { x, y, w, 92 };
     whiteCard(st, 20);
-    DrawBold("小編精神力 " + std::to_string(g.getStamina()) + " / " + std::to_string(START_HEALTH), x + 18, y + 16, 22, INK);
+    DrawBold("小編精神力 " + std::to_string(g.getStamina()) + " / " + std::to_string(g.getStartHealth()), x + 18, y + 16, 22, INK);
     DrawRectangleRounded(Rectangle{ x + 18, y + 56, w - 36, 14 }, 1, 8, TRACK);
-    DrawRectangleRounded(Rectangle{ x + 18, y + 56, (w - 36) * Clamp01(g.getStamina() / (float)START_HEALTH), 14 }, 1, 8, C_STA);
-    std::string label = g.getDay() >= TOTAL_DAYS ? "看結局" : "開始第 " + std::to_string(g.getDay() + 1) + " 天";
+    DrawRectangleRounded(Rectangle{ x + 18, y + 56, (w - 36) * Clamp01(g.getStamina() / (float)g.getStartHealth()), 14 }, 1, 8, C_STA);
+    std::string label = g.getDay() >= g.getTotalDays() ? "看結局" : "開始第 " + std::to_string(g.getDay() + 1) + " 天";
     if (button(Rectangle{ x + 4, SCREEN.y + SCREEN.height - 96, w - 8, 64 }, label, PRIMARY, false, ICON_PLAY, WHITE,
                "Enter", true, 25)
         || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
@@ -992,7 +1013,7 @@ int main(int argc, char** argv) {
         "讚回略歉按讚回覆答題忽略道歉前先確認正解回應得當！延燒中…留言串沒什麼影響你選了這位是翻譯你的網友反應下一則看今日洞察"
         "已查過已提示張這則已經用過結束目前看結局開始炎上倒閉小編崩潰神小編誕生撐過來了形象歸零，帳號被迫關閉……精神力耗盡，遞出辭呈"
         "都說這個太有能雖然驚險公司還在。複習沒有太強回到主畫面用完了沒有提示卡網友_@official·變化"
-        "關鍵字留言原文翻譯說明"
+        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰"
         + game.getLoadError();
     LoadGameFont(ui + allText + "留言語言日本語Deutsch", 48);
     if (shot.on) DriveToScene(game, shot.scene);

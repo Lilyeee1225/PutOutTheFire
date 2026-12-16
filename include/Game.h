@@ -36,6 +36,9 @@ private:
     LocalHint hintProvider;
     DataLoader loader;
     int day;
+    int dayMode;                // 天數模式 1–DAY_MODE_COUNT，用 setDayMode() 設定
+    int totalDays;              // 這場要撐幾天
+    int startHealth;            // 這場的開局精神力，也是答對回復的上限
     std::string country;        // 公司在哪個國家，依題庫語言決定（"日本" / "德國"）
     std::string praise;         // 神小編結局時網友的稱讚，用題庫的語言
     std::string savePath;       // 存檔位置，跟題庫放同一個資料夾
@@ -65,6 +68,8 @@ public:
     Company& getCompany() { return company; }
 
 private:
+    void setDayMode(int mode);              // 設定天數，並把精神力調整成這個模式的開局值
+    void startNewGame();                    // 問天數、公司數值回到開局
     void playDay();
     void spawnCommenters();                 // 從題庫隨機抽 COMMENTS_PER_DAY 題（盡量不重複、前幾天較簡單），呼叫 createCommenter()
     void clearCommenters();                 // delete 當天所有網友

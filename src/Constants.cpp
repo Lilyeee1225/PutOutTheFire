@@ -12,3 +12,11 @@ std::string actionName(int action) {
     }
     return "未知";
 }
+
+int startHealthOf(int days) {
+    return HEALTH_PER_DAY * days;
+}
+
+int goodEndingOf(int days) {
+    return START_REPUTATION + GOOD_ENDING_PER_DAY * days;
+}

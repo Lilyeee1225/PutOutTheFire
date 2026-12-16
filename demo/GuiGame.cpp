@@ -8,7 +8,8 @@
 GuiGame::GuiGame()
   : player("小編"), company(START_REPUTATION, START_FOLLOWERS, START_MORALE),
     commenterCount(0), questionCount(0), vocabCount(0), saveName("save.txt"),
-    screen(SCREEN_TITLE), day(1), current(0), hintCards(0),
+    screen(SCREEN_TITLE), day(1), dayMode(DEFAULT_DAY_MODE), totalDays(MAX_DAYS),
+    startHealth(startHealthOf(MAX_DAYS)), current(0), hintCards(0),
     lastAction(0), lastChoice(0), lastCorrect(false), lastStress(0), historyCount(0) {
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) commenters[i] = nullptr;
     for (int i = 0; i < MAX_QUESTIONS; i++) asked[i] = false;
@@ -60,9 +61,15 @@ bool GuiGame::hasSave() const {
     return (bool)fin;
 }
 
+void GuiGame::setDayMode(int mode) {
+    dayMode = mode;
+    totalDays = MODE_DAYS[mode - 1];
+    startHealth = startHealthOf(totalDays);
+}
+
 void GuiGame::newGame() {
     company = Company(START_REPUTATION, START_FOLLOWERS, START_MORALE);
-    player.changeHealth(START_HEALTH - player.getHealth());
+    player.changeHealth(startHealth - player.getHealth());
     player.getNotebook() = Notebook();
     for (int i = 0; i < MAX_QUESTIONS; i++) asked[i] = false;   // 新的一場，出題紀錄歸零
     day = 1;
@@ -75,9 +82,12 @@ void GuiGame::newGame() {
 bool GuiGame::continueGame() {
     newGame();
     int savedDay = 1;
-    if (!loader.loadGame(savePath(), savedDay, company, player.getNotebook())) {
+    int savedMode = DEFAULT_DAY_MODE;
+    if (!loader.loadGame(savePath(), savedDay, company, player.getNotebook(), savedMode)) {
         return false;
     }
+    setDayMode(savedMode);   // 用存檔的天數，不用標題畫面選的
+    player.changeHealth(startHealth - player.getHealth());
     day = savedDay;
     historyCount = 0;
     reputationHistory[historyCount++] = company.getReputation();
@@ -99,9 +109,9 @@ void GuiGame::startDay() {
     dayTotal = StatDelta();
     current = 0;
     // 出題規則和終端機版 Game::spawnCommenters() 一樣：
-    // 前 EASY_DAYS 天只出難度 EASY_MAX_DIFFICULTY 以下的題目，整場盡量不重複
+    // 前幾天（MODE_EASY_DAYS）只出難度 EASY_MAX_DIFFICULTY 以下的題目，整場盡量不重複
     int maxDifficulty = MAX_DIFFICULTY;
-    if (day <= EASY_DAYS) maxDifficulty = EASY_MAX_DIFFICULTY;
+    if (day <= MODE_EASY_DAYS[dayMode - 1]) maxDifficulty = EASY_MAX_DIFFICULTY;
 
     bool usedToday[MAX_QUESTIONS];   // 今天已經抽過的題目
     for (int i = 0; i < questionCount; i++) usedToday[i] = false;
@@ -193,7 +203,7 @@ void GuiGame::answer(int choice) {
     if (lastCorrect) {
         d = makeDelta(Question::CORRECT);
         int heal = q->getHeal();
-        if (player.getHealth() + heal > START_HEALTH) heal = START_HEALTH - player.getHealth();
+        if (player.getHealth() + heal > startHealth) heal = startHealth - player.getHealth();
         player.changeHealth(heal);
     } else {
         d = makeDelta(getCommenter()->getWrongScore());
@@ -264,11 +274,11 @@ void GuiGame::next() {
         }
     } else if (screen == SCREEN_REPORT) {
         day++;
-        if (day > TOTAL_DAYS) {
+        if (day > totalDays) {
             screen = SCREEN_ENDING;
             return;
         }
-        loader.saveGame(savePath(), day, company, player.getNotebook());
+        loader.saveGame(savePath(), day, company, player.getNotebook(), dayMode);
         startDay();
         if (isOver()) screen = SCREEN_ENDING;
     }
@@ -281,7 +291,7 @@ void GuiGame::backToTitle() {
 int GuiGame::getEnding() const {
     if (company.isBankrupt()) return ENDING_BANKRUPT;
     if (!player.isAlive()) return ENDING_BURNOUT;
-    if (company.getReputation() >= GOOD_ENDING_REPUTATION) return ENDING_GREAT;
+    if (company.getReputation() >= goodEndingOf(totalDays)) return ENDING_GREAT;
     return ENDING_SURVIVED;
 }
 

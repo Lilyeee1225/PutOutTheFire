@@ -16,7 +16,7 @@ void Player::attack(Character& target) {
 // ---------- SocialEditor ----------
 
 SocialEditor::SocialEditor(const std::string& n)
-  : Player(n), action(ACTION_IGNORE), actionPoints(0), itemCount(0) {
+  : Player(n, startHealthOf(MAX_DAYS)), action(ACTION_IGNORE), actionPoints(0), itemCount(0) {
     for (int i = 0; i < MAX_ITEMS; i++) {
         items[i] = nullptr;
     }
