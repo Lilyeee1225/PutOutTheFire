@@ -1090,6 +1090,8 @@ int main(int argc, char** argv) {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     if (!shot.on) SetConfigFlags(FLAG_WINDOW_HIGHDPI);   // Retina 螢幕用實際解析度畫，字才不會糊（截圖模式不開，截圖才會是 1280x800）
     InitWindow((int)(W * uiScale), (int)(H * uiScale), "社群小編炎上危機｜手機 App 版");
+    ClearWindowState(FLAG_WINDOW_HIDDEN);      // fitScale() 設的「隱藏」會留下來，要取消視窗才看得到
+    SetWindowFocused();
     SetMouseScale(1 / uiScale, 1 / uiScale);   // 滑鼠座標換回 1280x800
     SetExitKey(KEY_NULL);            // Esc 不會關掉遊戲
     SetTargetFPS(60);
