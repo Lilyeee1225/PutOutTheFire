@@ -37,9 +37,9 @@ int Commenter::getStress() const {
 // 分數表（莉莉，架構文件）：
 // | 網友   | 按讚 | 道歉 | 忽略 | 答題正確 | 答題錯誤 |
 // | Fan    |  +1  |  -1  |   0  |    +2    |    -1    |
-// | Troll  |  -2  |   0  |  +2  |    +2    |    -1    |
-// | Memer  |  +2  |  -2  |  -1  |    +2    |    -1    |
-// | Flamer |  -1  |  +3  |  -1  |    +2    |    -1    |
+// | Troll  |  -2  |   0  |  +1  |    +2    |    -1    |
+// | Memer  |  +2  |  -2  |   0  |    +2    |    -1    |
+// | Flamer |  -1  |  +2  |  -1  |    +2    |    -1    |
 // 答題的分數在 Question::CORRECT / WRONG，evaluate() 只處理按讚／道歉／忽略。
 // 表上的數字是形象分；粉絲、士氣要不要跟著變，由朵拉決定。
 
@@ -56,7 +56,7 @@ Troll::Troll(const Question& q) : Commenter(q, 50) {}
 StatDelta Troll::evaluate(int action) const {
     if (action == ACTION_LIKE) return makeDelta(-2);
     if (action == ACTION_APOLOGIZE) return makeDelta(0);
-    return makeDelta(2);
+    return makeDelta(1);   // 忽略
 }
 
 Memer::Memer(const Question& q) : Commenter(q, 30) {}
@@ -64,14 +64,14 @@ Memer::Memer(const Question& q) : Commenter(q, 30) {}
 StatDelta Memer::evaluate(int action) const {
     if (action == ACTION_LIKE) return makeDelta(2);
     if (action == ACTION_APOLOGIZE) return makeDelta(-2);
-    return makeDelta(-1);
+    return makeDelta(0);   // 忽略
 }
 
 Flamer::Flamer(const Question& q) : Commenter(q, 80) {}
 
 StatDelta Flamer::evaluate(int action) const {
     if (action == ACTION_LIKE) return makeDelta(-1);
-    if (action == ACTION_APOLOGIZE) return makeDelta(3);
+    if (action == ACTION_APOLOGIZE) return makeDelta(2);
     return makeDelta(-1);
 }
 
