@@ -12,9 +12,6 @@ Game::Game(const std::string& playerName)
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) {
         commenters[i] = nullptr;
     }
-    for (int i = 0; i < MAX_VOCAB; i++) {
-        vocab[i] = nullptr;
-    }
     for (int i = 0; i < MAX_QUESTIONS; i++) {
         asked[i] = false;
     }
@@ -23,10 +20,6 @@ Game::Game(const std::string& playerName)
 
 Game::~Game() {
     clearCommenters();
-    for (int i = 0; i < vocabCount; i++) {
-        delete vocab[i];
-        vocab[i] = nullptr;
-    }
 }
 
 bool Game::loadData(const std::string& dataDir) {
@@ -110,10 +103,10 @@ bool Game::loadGame(const std::string& path) {
     return loader.loadGame(path, day, company, player.getNotebook());
 }
 
-VocabCard* Game::findVocab(const std::string& term) const {
+VocabCard* Game::findVocab(const std::string& term) {
     for (int i = 0; i < vocabCount; i++) {
-        if (vocab[i]->getTerm() == term) {
-            return vocab[i];
+        if (vocab[i].getTerm() == term) {
+            return &vocab[i];
         }
     }
     return nullptr;

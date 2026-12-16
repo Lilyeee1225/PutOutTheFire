@@ -30,7 +30,7 @@ private:
     int questionCount;
     bool asked[MAX_QUESTIONS];                       // asked[i]：第 i 題這場遊戲出過了沒（跨天不重複）
 
-    VocabCard* vocab[MAX_VOCAB];                     // 用語字典
+    VocabCard vocab[MAX_VOCAB];                      // 用語字典
     int vocabCount;
 
     LocalHint hintProvider;
@@ -60,7 +60,7 @@ public:
     // 給 Item::use() 使用
     const Question* getCurrentQuestion() const { return currentQuestion; }
     const HintProvider& getHintProvider() const { return hintProvider; }
-    VocabCard* findVocab(const std::string& term) const;   // 找不到回傳 nullptr
+    VocabCard* findVocab(const std::string& term);   // 找不到回傳 nullptr
     SocialEditor& getPlayer() { return player; }
     Company& getCompany() { return company; }
 
