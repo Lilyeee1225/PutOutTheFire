@@ -256,7 +256,7 @@ StatDelta Game::replyQuestion(const Question& q) {
                       q.getCorrectNetizen(), q.getCorrectNetizenZh());
         d = makeDelta(Question::CORRECT);
         // 答對比較有成就感，回一點精神力，但不超過開局的 START_HEALTH（和 GUI 版一樣）
-        int heal = CORRECT_HEAL;
+        int heal = q.getHeal();
         if (player.getHealth() + heal > START_HEALTH) {
             heal = START_HEALTH - player.getHealth();
         }

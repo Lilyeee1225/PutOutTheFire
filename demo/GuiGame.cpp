@@ -192,7 +192,7 @@ void GuiGame::answer(int choice) {
     StatDelta d;
     if (lastCorrect) {
         d = makeDelta(Question::CORRECT);
-        int heal = CORRECT_HEAL;
+        int heal = q->getHeal();
         if (player.getHealth() + heal > START_HEALTH) heal = START_HEALTH - player.getHealth();
         player.changeHealth(heal);
     } else {

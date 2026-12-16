@@ -18,6 +18,9 @@ public:
     // choice 是玩家輸入的 1–4，回傳 true 表示答對
     bool checkAnswer(int choice) const;
 
+    // 答對時回復多少精神力，題目越難回復越多（終端機版和 GUI 版共用）
+    int getHeal() const;
+
     // 取得第 i 個選項（i 是 1–4，內部轉成陣列的 0–3）；i 超出範圍回傳空字串
     std::string getOption(int i) const;
 
