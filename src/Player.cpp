@@ -23,10 +23,7 @@ SocialEditor::SocialEditor(const std::string& n)
 }
 
 SocialEditor::~SocialEditor() {
-    for (int i = 0; i < itemCount; i++) {
-        delete items[i];
-        items[i] = nullptr;
-    }
+    clearItems();
 }
 
 void SocialEditor::attack(Character& target) {
@@ -49,6 +46,14 @@ bool SocialEditor::addItem(Item* item) {
     items[itemCount] = item;
     itemCount++;
     return true;
+}
+
+void SocialEditor::clearItems() {
+    for (int i = 0; i < itemCount; i++) {
+        delete items[i];
+        items[i] = nullptr;
+    }
+    itemCount = 0;
 }
 
 Item* SocialEditor::getItem(int index) const {

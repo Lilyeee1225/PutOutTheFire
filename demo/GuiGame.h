@@ -53,7 +53,7 @@ public:
     bool lookUp();                   // 查字典，花時間點數；結果在 getLookupText()
     bool useHint();                  // 用提示卡；結果在 getHintText()
     void next();                     // 結果 → 下一則／日報；日報 → 下一天／結局
-    void backToTitle();
+    void backToTitle();              // 回標題畫面，數值恢復成開局的樣子（存檔不受影響）
 
     // ---------- 給 UI 讀的狀態 ----------
     int getScreen() const { return screen; }

@@ -17,11 +17,15 @@
 #include "Shot.h"
 #include "UiCommon.h"
 
+#include "rlgl.h"
+
 #include <cmath>
 #include <string>
 
 static const int W = 1280;
 static const int H = 800;
+static const int WINDOW_MARGIN = 130;   // 選單列、標題列和 Dock 大約佔的高度
+static float uiScale = 1;               // 螢幕太矮時整個畫面等比縮小；座標都照 1280x800 寫
 
 // ---------- 顏色 ----------
 static const Color BG = { 248, 245, 241, 255 };
@@ -86,6 +90,18 @@ static Particle particles[40];
 static int particleCount = 0;
 
 // ---------- 小工具 ----------
+
+// 裁切區域不受 rlScalef 影響，要自己乘上縮放比例
+static void beginClip(int x, int y, int w, int h) {
+    // 邊界往內取整數，才不會多畫到外面 1 像素
+    int left = (int)ceilf(x * uiScale);
+    int top = (int)ceilf(y * uiScale);
+    BeginScissorMode(left, top, (int)((x + w) * uiScale) - left, (int)((y + h) * uiScale) - top);
+}
+
+static void endClip() {
+    EndScissorMode();
+}
 
 // 圓角半徑（像素）換成 raylib 的 roundness
 static float rnd(Rectangle r, float radius) {
@@ -309,12 +325,12 @@ static float beginScroll(Rectangle area) {
     if (maxOff < 0) maxOff = 0;
     if (scrollOffset > maxOff) scrollOffset = maxOff;
     if (scrollOffset < 0) scrollOffset = 0;
-    BeginScissorMode((int)area.x, (int)area.y, (int)area.width, (int)area.height);
+    beginClip((int)area.x, (int)area.y, (int)area.width, (int)area.height);
     return area.y - scrollOffset;
 }
 
 static void endScroll(Rectangle area, float contentHeight) {
-    EndScissorMode();
+    endClip();
     scrollContent = contentHeight;
     if (scrollToEnd) {
         scrollOffset = contentHeight > area.height ? contentHeight - area.height : 0;
@@ -337,13 +353,20 @@ static void endScroll(Rectangle area, float contentHeight) {
 
 static void statRow(float x, float y, float w, const std::string& label, const std::string& value,
                     float ratio, Color c) {
-    DrawCircle((int)(x + 30), (int)(y + 47), 20, Fade(c, 0.2f));
-    DrawCircle((int)(x + 30), (int)(y + 47), 9, c);
-    DrawT(label, x + 66, y + 8, 21, MUTED);
-    DrawBold(value, x + 66, y + 36, 36, INK);
-    Rectangle bar = { x + w - 130, y + 56, 120, 12 };
+    DrawCircle((int)(x + 30), (int)(y + 42), 20, Fade(c, 0.2f));
+    DrawCircle((int)(x + 30), (int)(y + 42), 9, c);
+    DrawT(label, x + 66, y + 8, 20, MUTED);
+    DrawBold(value, x + 66, y + 34, 34, INK);
+    Rectangle bar = { x + w - 130, y + 50, 120, 12 };
     DrawRectangleRounded(bar, 1, 8, TRACK);
     DrawRectangleRounded(Rectangle{ bar.x, bar.y, bar.width * Clamp01(ratio), bar.height }, 1, 8, c);
+}
+
+// 回標題畫面重新開始；已經在標題畫面就不用做事
+static void goHome(GuiGame& g) {
+    if (g.getScreen() == SCREEN_TITLE) return;
+    g.backToTitle();
+    showToast("已回到主選單");
 }
 
 static float keyPill(float x, float y, const std::string& key, const std::string& label) {
@@ -358,12 +381,12 @@ static float keyPill(float x, float y, const std::string& key, const std::string
     return r.width;
 }
 
-static void drawLeftPanel(const GuiGame& g) {
-    DrawLineEx(Vector2{ 42, 54 }, Vector2{ 62, 54 }, 2, MUTED);
-    DrawBold("社群小編", 72, 38, 27, INK);
-    DrawBold("炎上危機", 40, 74, 64, INK);
+static void drawLeftPanel(GuiGame& g) {
+    DrawLineEx(Vector2{ 42, 42 }, Vector2{ 62, 42 }, 2, MUTED);
+    DrawBold("社群小編", 72, 26, 27, INK);
+    DrawBold("炎上危機", 40, 60, 64, INK);
 
-    Rectangle card = { 36, 170, 340, 436 };
+    Rectangle card = { 36, 152, 340, 400 };
     DrawRectangleRounded(Rectangle{ card.x, card.y + 6, card.width, card.height }, rnd(card, 22), 16, Fade(PRIMARY, 0.05f));
     DrawRectangleRounded(card, rnd(card, 22), 16, WHITE);
     DrawRectangleRoundedLinesEx(card, rnd(card, 22), 16, 1, LINE);
@@ -379,26 +402,34 @@ static void drawLeftPanel(const GuiGame& g) {
     float y = card.y + 60;
     DrawLine((int)rx, (int)y, (int)(rx + rw), (int)y, LINE);
     statRow(rx, y, rw, "形象", std::to_string(c.getReputation()), c.getReputation() / 30.0f, C_REP);
-    DrawLine((int)rx, (int)(y + 94), (int)(rx + rw), (int)(y + 94), LINE);
-    statRow(rx, y + 94, rw, "粉絲", std::to_string(c.getFollowers()), c.getFollowers() / 2000.0f, C_FOL);
-    DrawLine((int)rx, (int)(y + 188), (int)(rx + rw), (int)(y + 188), LINE);
-    statRow(rx, y + 188, rw, "士氣", std::to_string(c.getMorale()), c.getMorale() / (float)MAX_MORALE, C_MOR);
-    DrawLine((int)rx, (int)(y + 282), (int)(rx + rw), (int)(y + 282), LINE);
+    DrawLine((int)rx, (int)(y + 84), (int)(rx + rw), (int)(y + 84), LINE);
+    statRow(rx, y + 84, rw, "粉絲", std::to_string(c.getFollowers()), c.getFollowers() / 2000.0f, C_FOL);
+    DrawLine((int)rx, (int)(y + 168), (int)(rx + rw), (int)(y + 168), LINE);
+    statRow(rx, y + 168, rw, "士氣", std::to_string(c.getMorale()), c.getMorale() / (float)MAX_MORALE, C_MOR);
+    DrawLine((int)rx, (int)(y + 252), (int)(rx + rw), (int)(y + 252), LINE);
     // 標題畫面還沒開始玩，顯示目前選的模式會有多少精神力
     int stamina = g.getScreen() == SCREEN_TITLE ? g.getStartHealth() : g.getStamina();
-    statRow(rx, y + 282, rw, "小編精神力", std::to_string(stamina),
+    statRow(rx, y + 252, rw, "小編精神力", std::to_string(stamina),
             stamina / (float)g.getStartHealth(), C_STA);
 
-    iconBolt(42, 628, MUTED);
-    DrawBold("快捷鍵", 66, 624, 23, INK);
+    iconBolt(42, 576, MUTED);
+    DrawBold("快捷鍵", 66, 572, 23, INK);
     float x = 40;
-    x += keyPill(x, 662, "1-4", "回應") + 8;
-    x += keyPill(x, 662, "5", "查字典") + 8;
-    keyPill(x, 662, "6", "提示");
+    x += keyPill(x, 610, "1-4", "回應") + 8;
+    x += keyPill(x, 610, "5", "查字典") + 8;
+    keyPill(x, 610, "6", "提示");
     x = 40;
-    x += keyPill(x, 712, "Enter", "下一步") + 8;
-    x += keyPill(x, 712, "L", "語言") + 8;
-    keyPill(x, 712, "T", "作弊模式");
+    x += keyPill(x, 660, "Enter", "下一步") + 8;
+    x += keyPill(x, 660, "L", "語言") + 8;
+    keyPill(x, 660, "T", "作弊模式");
+    // 主選單：按 H 或直接點這顆都可以
+    Rectangle home = { 40, 710, 0, 40 };
+    home.width = keyPill(home.x, home.y, "H", "主選單");
+    if (IsHover(home)) {
+        wantHand = true;
+        DrawRectangleRoundedLinesEx(home, 1, 16, 1.5f, PRIMARY);
+    }
+    if (released(home)) goHome(g);
 }
 
 // ---------- 右邊：便利貼 ----------
@@ -421,9 +452,9 @@ static void stickyNote(Rectangle r, Color paper, Color bar, const std::string& t
     DrawRectangleRounded(Rectangle{ r.x + 22, r.y + 22, 5, 30 }, 1, 6, bar);
     DrawBold(title, r.x + 40, r.y + 21, 26, INK);
     iconDots(r.x + r.width - 46, r.y + 36, Fade(INK, 0.35f));
-    BeginScissorMode((int)r.x, (int)r.y + 64, (int)r.width, (int)r.height - 80);
+    beginClip((int)r.x, (int)r.y + 64, (int)r.width, (int)r.height - 80);
     DrawWrapped(body, Rectangle{ r.x + 24, r.y + 68, r.width - 52, r.height - 84 }, 22, 9, INK);
-    EndScissorMode();
+    endClip();
 }
 
 static void drawRightPanel(const GuiGame& g, float dt) {
@@ -467,10 +498,10 @@ static void drawPhoneBody() {
 // 螢幕背景：淡紫漸層＋兩道柔和的光
 static void drawScreenBackground() {
     DrawRectangleGradientV((int)SCREEN.x, (int)SCREEN.y, (int)SCREEN.width, (int)SCREEN.height, LAV_TOP, LAV_BOT);
-    BeginScissorMode((int)SCREEN.x, (int)SCREEN.y, (int)SCREEN.width, (int)SCREEN.height);
+    beginClip((int)SCREEN.x, (int)SCREEN.y, (int)SCREEN.width, (int)SCREEN.height);
     DrawCircle((int)(SCREEN.x - 120), (int)(SCREEN.y + 120), 300, Fade(Color{ 214, 206, 244, 255 }, 0.35f));
     DrawCircle((int)(SCREEN.x + SCREEN.width + 80), (int)(SCREEN.y + 380), 260, Fade(WHITE, 0.35f));
-    EndScissorMode();
+    endClip();
 }
 
 // 把螢幕四個角外面塗回機身色，做出圓角螢幕
@@ -589,7 +620,7 @@ static float notification(float x, float y, float w, int kind, const std::string
     float tx = 60;
     float maxW = w - tx - 30;
     float th = DrawWrapped(msg, Rectangle{ 0, 0, maxW, 200 }, 21, 6, INK, false);
-    float h = 40 + th + 12;
+    float h = 30 + th + 8;
     Rectangle rr = { x, y + (1 - k) * 30, w, h };
     DrawRectangleRounded(Rectangle{ rr.x, rr.y + 4, rr.width, rr.height }, rnd(rr, 20), 16, Fade(PRIMARY, 0.06f * k));
     DrawRectangleRounded(rr, rnd(rr, 20), 16, Fade(WHITE, 0.9f * k));
@@ -598,30 +629,30 @@ static float notification(float x, float y, float w, int kind, const std::string
     if (kind == 0) iconAlert(cx, cy, 18);
     else if (kind == 1) iconChat(cx, cy - 2, 17);
     else iconPeople(cx, cy, 18);
-    DrawT(app, rr.x + tx, rr.y + 10, 18, Fade(MUTED, k));
-    DrawWrapped(msg, Rectangle{ rr.x + tx, rr.y + 37, maxW, 200 }, 21, 6, Fade(INK, k));
-    DrawWrapped(msg, Rectangle{ rr.x + tx + 1, rr.y + 37, maxW, 200 }, 21, 6, Fade(INK, k));   // 假粗體
+    DrawT(app, rr.x + tx, rr.y + 7, 18, Fade(MUTED, k));
+    DrawWrapped(msg, Rectangle{ rr.x + tx, rr.y + 27, maxW, 200 }, 21, 6, Fade(INK, k));
+    DrawWrapped(msg, Rectangle{ rr.x + tx + 1, rr.y + 27, maxW, 200 }, 21, 6, Fade(INK, k));   // 假粗體
     iconChevron(rr.x + rr.width - 20, cy, Fade(INK, 0.6f * k));
     return h;
 }
 
 static void drawTitle(GuiGame& g, float t) {
     float cx = SCREEN.x + SCREEN.width / 2;
-    DrawBoldCenter("9:41", cx, SCREEN.y + 52, 92, INK);
-    DrawBoldCenter("12 月 9 日 星期三", cx, SCREEN.y + 156, 24, INK);
+    DrawBoldCenter("9:41", cx, SCREEN.y + 48, 84, INK);
+    DrawBoldCenter("12 月 9 日 星期三", cx, SCREEN.y + 142, 24, INK);
 
-    const char* apps[2] = { "PutOutTheFire", "通知" };
-    const char* msgs[2] = { "炎上警報：官方貼文下有 4 則新留言", "主管：今天也拜託你了" };
-    float ny = SCREEN.y + 196;
-    for (int i = 0; i < 2; i++) {
+    const char* apps[3] = { "PutOutTheFire", "通知", "通知" };
+    const char* msgs[3] = { "炎上警報：官方貼文下有 4 則新留言", "主管：今天也拜託你了", "社群數據：粉絲數有變化" };
+    float ny = SCREEN.y + 180;
+    for (int i = 0; i < 3; i++) {
         float k = EaseOut(t * 2 - i * 0.25f);
-        ny += notification(SCREEN.x + PAD, ny, SCREEN.width - PAD * 2, i, apps[i], msgs[i], k) + 10;
+        ny += notification(SCREEN.x + PAD, ny, SCREEN.width - PAD * 2, i, apps[i], msgs[i], k) + 8;
     }
 
     // 留言語言：分段切換
-    float sy = SCREEN.y + 396;
+    float sy = SCREEN.y + 384;
     DrawBold("留言語言", SCREEN.x + PAD + 6, sy + 12, 21, INK);
-    Rectangle seg = { SCREEN.x + 116, sy, SCREEN.width - 116 - PAD, 50 };
+    Rectangle seg = { SCREEN.x + 116, sy, SCREEN.width - 116 - PAD, 48 };
     DrawRectangleRounded(seg, 1, 16, Fade(WHITE, 0.85f));
     const char* langs[2] = { "日本語", "Deutsch" };
     for (int i = 0; i < 2; i++) {
@@ -637,9 +668,9 @@ static void drawTitle(GuiGame& g, float t) {
     if (IsKeyPressed(KEY_L)) switchLanguage(g);
 
     // 遊戲天數：三格分段切換，上行模式名稱、下行天數
-    float dy = SCREEN.y + 460;
-    DrawBold("遊戲天數", SCREEN.x + PAD + 6, dy + 23, 21, INK);
-    Rectangle dseg = { seg.x, dy, seg.width, 72 };
+    float dy = SCREEN.y + 440;
+    DrawBold("遊戲天數", SCREEN.x + PAD + 6, dy + 18, 21, INK);
+    Rectangle dseg = { seg.x, dy, seg.width, 62 };
     DrawRectangleRounded(dseg, rnd(dseg, 25), 16, Fade(WHITE, 0.85f));
     float cell = dseg.width / DAY_MODE_COUNT;
     for (int i = 0; i < DAY_MODE_COUNT; i++) {
@@ -649,20 +680,33 @@ static void drawTitle(GuiGame& g, float t) {
         if (hover) wantHand = true;
         if (active) DrawRectangleRounded(r, rnd(r, 21), 16, PRIMARY);
         else if (hover) DrawRectangleRounded(r, rnd(r, 21), 16, Fade(PRIMARY, 0.08f));
-        DrawTCenter(MODE_NAMES[i], r.x + r.width / 2, r.y + 9, 21, active ? WHITE : INK);
-        DrawTCenter(std::to_string(MODE_DAYS[i]) + " 天", r.x + r.width / 2, r.y + 36, 18,
+        DrawTCenter(MODE_NAMES[i], r.x + r.width / 2, r.y + 4, 21, active ? WHITE : INK);
+        DrawTCenter(std::to_string(MODE_DAYS[i]) + " 天", r.x + r.width / 2, r.y + 29, 18,
                     active ? Fade(WHITE, 0.85f) : MUTED);
         if (!active && released(r)) g.setDayMode(i + 1);
     }
 
+    // 作弊模式：整排都可以點
+    bool on = g.isCheatMode();
+    float cy = SCREEN.y + 510;
+    DrawBold("作弊模式", SCREEN.x + PAD + 6, cy + 11, 21, INK);
+    Rectangle row = { seg.x, cy, seg.width, 46 };
+    if (IsHover(row)) wantHand = true;
+    DrawRectangleRounded(row, 1, 16, Fade(WHITE, IsHover(row) ? 1.0f : 0.85f));
+    DrawT(on ? "外語下方顯示中文" : "只顯示外語原文", row.x + 18, row.y + 13, 18, on ? INK : MUTED);
+    Rectangle sw = { row.x + row.width - 58, row.y + 9, 48, 28 };
+    DrawRectangleRounded(sw, 1, 16, on ? PRIMARY : Color{ 204, 198, 214, 255 });
+    DrawCircle((int)(on ? sw.x + sw.width - 14 : sw.x + 14), (int)(sw.y + 14), 11, WHITE);
+    if (released(row)) toggleCheat(g);
+
     float bx = SCREEN.x + PAD + 6;
     float bw = SCREEN.width - (PAD + 6) * 2;
-    if (button(Rectangle{ bx, SCREEN.y + 554, bw, 64 }, "開始新的一天", PRIMARY, false, ICON_PLAY, WHITE, "", true, 25)
+    if (button(Rectangle{ bx, SCREEN.y + 578, bw, 62 }, "開始新的一天", PRIMARY, false, ICON_PLAY, WHITE, "Enter", true, 25)
         || IsKeyPressed(KEY_ENTER)) {
         g.newGame();
     }
     bool save = g.hasSave();
-    if (button(Rectangle{ bx, SCREEN.y + 634, bw, 58 }, save ? "讀取存檔繼續" : "還沒有存檔", WHITE, true,
+    if (button(Rectangle{ bx, SCREEN.y + 654, bw, 54 }, save ? "讀取存檔繼續" : "還沒有存檔", WHITE, true,
                ICON_REFRESH, INK, "C", save, 23)
         || (save && IsKeyPressed(KEY_C))) {
         if (!g.continueGame()) showToast("存檔讀取失敗");
@@ -716,7 +760,7 @@ static void drawFeed(GuiGame& g, Rectangle area, float t, bool interactive) {
     float x = area.x + PAD;
     float w = area.width - PAD * 2;
     float y0 = interactive ? beginScroll(area) : area.y;
-    if (!interactive) BeginScissorMode((int)area.x, (int)area.y, (int)area.width, (int)area.height);
+    if (!interactive) beginClip((int)area.x, (int)area.y, (int)area.width, (int)area.height);
     float y = y0 + 4;
     y += postCard(q, x, y, w, g.isCheatMode(), true) + 16;
     float k = interactive ? EaseOut(t * 2.5f) : 1;
@@ -728,7 +772,7 @@ static void drawFeed(GuiGame& g, Rectangle area, float t, bool interactive) {
         y += textCard(x + 46, y, w - 46, "提示", B_GREEN, g.getHintText()) + 10;
     }
     if (interactive) endScroll(area, y - y0 + 10);
-    else EndScissorMode();
+    else endClip();
 }
 
 static void drawComment(GuiGame& g, float t) {
@@ -800,7 +844,7 @@ static void drawQuestion(GuiGame& g, float t, float dt) {
     if (sheetH > SCREEN.height - 60) sheetH = SCREEN.height - 60;
     float k = EaseOut(t * 3);
     Rectangle sheet = { SCREEN.x, SCREEN.y + SCREEN.height - sheetH * k, SCREEN.width, sheetH + 40 };
-    BeginScissorMode((int)SCREEN.x, (int)SCREEN.y, (int)SCREEN.width, (int)SCREEN.height);
+    beginClip((int)SCREEN.x, (int)SCREEN.y, (int)SCREEN.width, (int)SCREEN.height);
     DrawRectangleRounded(sheet, rnd(sheet, 30), 16, WHITE);
     DrawRectangleRounded(Rectangle{ sheet.x + sheet.width / 2 - 26, sheet.y + 10, 52, 6 }, 1, 6, Fade(MUTED, 0.4f));
     float sx = sheet.x + PAD + 2;
@@ -848,7 +892,7 @@ static void drawQuestion(GuiGame& g, float t, float dt) {
             pendingTime = 0;
         }
     }
-    EndScissorMode();
+    endClip();
     // 停一下讓玩家看到答案，再進結果
     if (pendingChoice != 0 && pendingTime > 0.9f) {
         g.answer(pendingChoice);
@@ -1027,12 +1071,26 @@ static void drawEnding(GuiGame& g, float t) {
     }
 }
 
+// 螢幕放不下 800 高的視窗時，算出要縮小成幾倍。
+// raylib 要先開視窗才量得到螢幕高度，而且開了之後再改大小在 Retina 螢幕會畫錯位置，
+// 所以先開一個隱藏的小視窗來量，關掉後再用正確的大小開真正的視窗。
+static float fitScale() {
+    SetConfigFlags(FLAG_WINDOW_HIDDEN);
+    InitWindow(100, 100, "");
+    int maxH = GetMonitorHeight(GetCurrentMonitor()) - WINDOW_MARGIN;
+    CloseWindow();
+    if (maxH <= 0 || maxH >= H) return 1;
+    return maxH / (float)H;
+}
+
 int main(int argc, char** argv) {
     ShotMode shot = ParseShot(argc, argv);
+    SetTraceLogLevel(LOG_WARNING);   // 只印警告和錯誤，不印啟動訊息
+    uiScale = fitScale();
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     if (!shot.on) SetConfigFlags(FLAG_WINDOW_HIGHDPI);   // Retina 螢幕用實際解析度畫，字才不會糊（截圖模式不開，截圖才會是 1280x800）
-    SetTraceLogLevel(LOG_WARNING);   // 只印警告和錯誤，不印啟動訊息
-    InitWindow(W, H, "社群小編炎上危機｜手機 App 版");
+    InitWindow((int)(W * uiScale), (int)(H * uiScale), "社群小編炎上危機｜手機 App 版");
+    SetMouseScale(1 / uiScale, 1 / uiScale);   // 滑鼠座標換回 1280x800
     SetExitKey(KEY_NULL);            // Esc 不會關掉遊戲
     SetTargetFPS(60);
 
@@ -1046,7 +1104,7 @@ int main(int argc, char** argv) {
         "讚回略歉按讚回覆答題忽略道歉前先確認正解回應得當！延燒中…留言串沒什麼影響你選了這位是翻譯你的網友反應下一則看今日洞察"
         "已查過已提示張這則已經用過結束目前看結局開始炎上倒閉小編崩潰神小編誕生撐過來了形象歸零，帳號被迫關閉……精神力耗盡，遞出辭呈"
         "都說這個太有能雖然驚險公司還在。複習沒有太強回到主畫面用完了沒有提示卡網友_@official·變化"
-        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰作弊模式中譯開關顯示中文翻譯已關閉"
+        "關鍵字留言原文翻譯說明遊戲天數試用期一般挑戰作弊模式中譯開關顯示中文翻譯已關閉只顯示外語原文下方主選單回到"
         + game.getLoadError();
     LoadGameFont(ui + allText + "留言語言日本語Deutsch", 48);
     if (shot.on) DriveToScene(game, shot.scene);
@@ -1071,9 +1129,12 @@ int main(int argc, char** argv) {
         if (shot.on) t = 5;   // 截圖時跳過動畫
         wantHand = false;
         if (IsKeyPressed(KEY_T)) toggleCheat(game);   // 每個畫面都能切換
+        if (IsKeyPressed(KEY_H)) goHome(game);
 
         BeginDrawing();
         ClearBackground(BG);
+        rlPushMatrix();
+        rlScalef(uiScale, uiScale, 1);
         drawLeftPanel(game);
         drawRightPanel(game, dt);
         drawPhoneBody();
@@ -1106,6 +1167,7 @@ int main(int argc, char** argv) {
             DrawRectangleRounded(r, 1, 16, Fade(PRIMARY, 0.94f * a));
             DrawBold(toast, r.x + 24, r.y + 13, 22, Fade(WHITE, a));
         }
+        rlPopMatrix();
         EndDrawing();
         SetMouseCursor(wantHand ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
 

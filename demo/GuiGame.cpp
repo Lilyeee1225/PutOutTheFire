@@ -285,6 +285,13 @@ void GuiGame::next() {
 }
 
 void GuiGame::backToTitle() {
+    clearCommenters();
+    company = Company(START_REPUTATION, START_FOLLOWERS, START_MORALE);
+    player.getNotebook() = Notebook();
+    player.resetActionPoints(0);
+    hintCards = 0;
+    lookupText = "";
+    hintText = "";
     screen = SCREEN_TITLE;
 }
 

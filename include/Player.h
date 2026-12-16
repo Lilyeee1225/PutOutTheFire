@@ -64,6 +64,7 @@ public:
 
     // 道具欄滿了回傳 false，呼叫者要自己 delete 那個道具
     bool addItem(Item* item);
+    void clearItems();                // delete 身上所有道具（重新開始、解構時用）
     int getItemCount() const { return itemCount; }
     Item* getItem(int index) const;   // index 不合法回傳 nullptr
 

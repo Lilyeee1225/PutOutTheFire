@@ -9,7 +9,7 @@ Game::Game(const std::string& playerName)
   : player(playerName), commenterCount(0), company(), questionCount(0),
     vocabCount(0), day(1), dayMode(DEFAULT_DAY_MODE), totalDays(MAX_DAYS),
     startHealth(startHealthOf(MAX_DAYS)), country("日本"),
-    praise("この中の人、有能すぎる"), praiseZh("這個小編也太能幹了吧"), cheatMode(false),
+    praise("この中の人、有能すぎる"), praiseZh("這個小編也太能幹了吧"), backToMenu(false), cheatMode(false),
     savePath("data/jp/save.txt"), currentQuestion(nullptr) {
     for (int i = 0; i < MAX_COMMENTERS_PER_DAY; i++) {
         commenters[i] = nullptr;
@@ -60,6 +60,24 @@ void Game::run() {
     std::cout << "\n🔥 社群小編炎上危機 🔥\n";
     std::cout << "你是" << country << "公司的社群小編，每天都要處理網友的留言。\n";
     std::cout << "形象歸零公司就倒閉，精神力歸零你就會崩潰離職。\n\n";
+    do {
+        backToMenu = false;
+        showMenu();
+        while (!isGameOver() && !backToMenu) {
+            playDay();
+            if (!backToMenu) {
+                day++;
+                if (!isGameOver() && saveGame(savePath)) {
+                    std::cout << "（已自動存檔）\n";
+                }
+            }
+        }
+    } while (backToMenu);   // 選了「回主選單」就從頭再來
+    showEnding();
+    reviewNotebook();
+}
+
+void Game::showMenu() {
     int choice = 3;
     while (choice == 3) {   // 切換作弊模式後，再顯示一次主選單
         std::cout << "1. 新遊戲\n2. 讀取存檔\n3. 作弊模式（外語下方顯示中文）："
@@ -80,20 +98,14 @@ void Game::run() {
         startNewGame();
     }
 
-    // 開局送提示卡
+    // 每次開始都重新計算：出題紀錄歸零、開局送提示卡
+    for (int i = 0; i < MAX_QUESTIONS; i++) {
+        asked[i] = false;
+    }
+    player.clearItems();
     for (int i = 0; i < START_HINT_CARDS; i++) {
         player.addItem(new HintCard());
     }
-
-    while (!isGameOver()) {
-        playDay();
-        day++;
-        if (!isGameOver() && saveGame(savePath)) {
-            std::cout << "（已自動存檔）\n";
-        }
-    }
-    showEnding();
-    reviewNotebook();
 }
 
 void Game::setDayMode(int mode) {
@@ -158,11 +170,13 @@ void Game::playDay() {
     player.resetActionPoints(ACTION_POINTS_PER_DAY);
     spawnCommenters();
     StatDelta total;
-    for (int i = 0; i < commenterCount && !isGameOver(); i++) {
+    for (int i = 0; i < commenterCount && !isGameOver() && !backToMenu; i++) {
         std::cout << "\n---------- 第 " << (i + 1) << " / " << commenterCount << " 則留言 ----------";
         total += handleComment(*commenters[i]);
     }
-    printDailyReport(total);
+    if (!backToMenu) {
+        printDailyReport(total);
+    }
     clearCommenters();
 }
 
@@ -247,12 +261,17 @@ StatDelta Game::handleComment(Commenter& c) {
                   << "｜時間點數 " << player.getActionPoints()
                   << "｜道具 " << player.getItemCount() << " 個\n";
         std::cout << "1. 按讚  2. 回覆（答題）  3. 忽略  4. 道歉  5. 查字典（1 點）  6. 用道具  7. 作弊模式："
-                  << (cheatMode ? "開" : "關") << '\n';
-        int choice = askNumber(1, 7);
+                  << (cheatMode ? "開" : "關") << "  8. 回主選單\n";
+        int choice = askNumber(1, 8);
         if (choice == 5) {
             lookUpVocab(q);
         } else if (choice == 6) {
             chooseItem();
+        } else if (choice == 8) {
+            backToMenu = true;
+            currentQuestion = nullptr;
+            std::cout << "\n回到主選單，今天的進度不會存檔。\n\n";
+            return StatDelta();
         } else if (choice == 7) {
             toggleCheatMode();
             if (cheatMode) {   // 這則的原文已經印過了，補印翻譯
