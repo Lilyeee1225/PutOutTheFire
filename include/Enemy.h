@@ -27,6 +27,9 @@ public:
 
     const Question& getQuestion() const { return question; }
 
+    // 這則留言會扣多少精神力：炎上值越高、題目越難，扣越多（終端機版和 GUI 版共用）
+    int getStress() const;
+
     // 發出留言，對小編造成壓力（降低精神力）
     void attack(Character& target);
 

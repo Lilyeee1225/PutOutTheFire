@@ -26,8 +26,11 @@ void Commenter::attack(Character& target) {
               << "（@" << question.getAccountHandle() << "）的貼文：\n"
               << question.getPostText() << '\n';
     std::cout << "💬 網友留言：" << question.getCommentText() << '\n';
-    // 留言讓小編壓力變大，難度越高越累
-    target.changeHealth(-STRESS_PER_DIFFICULTY * question.getDifficulty());
+    target.changeHealth(-getStress());   // 留言讓小編壓力變大
+}
+
+int Commenter::getStress() const {
+    return getHealth() / FLAME_PER_STRESS + question.getDifficulty();
 }
 
 // ---------- 四種網友 ----------

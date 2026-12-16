@@ -147,10 +147,10 @@ void GuiGame::startDay() {
 void GuiGame::showComment() {
     lookupText = "";
     hintText = "";
-    const Question* q = getQuestion();
+    const Commenter* c = getCommenter();
     lastStress = 0;
-    if (q != nullptr) {
-        lastStress = STRESS_PER_DIFFICULTY * q->getDifficulty();
+    if (c != nullptr) {
+        lastStress = c->getStress();
         player.changeHealth(-lastStress);
     }
     screen = SCREEN_COMMENT;
